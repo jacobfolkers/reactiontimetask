@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heat Chamber Task</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --panel: rgba(255, 252, 247, 0.95);
+      --ink: #202724;
+      --muted: #67716c;
+      --line: #ddd5c9;
+      --accent: #9a3412;
+      --accent-soft: rgba(154, 52, 18, 0.1);
+      --olive: #315645;
+      --olive-soft: rgba(49, 86, 69, 0.1);
+      --shadow: 0 26px 60px rgba(35, 30, 25, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 18px;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(154, 52, 18, 0.11), transparent 24%),
+        radial-gradient(circle at bottom right, rgba(49, 86, 69, 0.12), transparent 30%),
+        linear-gradient(180deg, #fcf9f3 0%, var(--bg) 100%);
+    }
+
+    .layout {
+      width: min(100%, 1240px);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.8fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid rgba(221, 213, 201, 0.92);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .game-panel {
+      padding: 22px;
+      overflow: hidden;
+    }
+
+    .side-panel {
+      padding: 18px;
+      display: grid;
+      gap: 16px;
+      position: sticky;
+      top: 18px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .top-leaderboard {
+      margin-bottom: 16px;
+    }
+
+    .pill {
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.74);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(240px, 0.95fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .chamber-card {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(252, 245, 232, 0.96)),
+        radial-gradient(circle at 50% 0%, rgba(217, 119, 6, 0.08), transparent 35%);
+      padding: 20px;
+      min-height: 560px;
+      display: grid;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .chamber-shell {
+      width: min(100%, 410px);
+      aspect-ratio: 1 / 1.28;
+      border-radius: 42px;
+      border: 2px solid rgba(154, 52, 18, 0.22);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(255, 236, 205, 0.9)),
+        radial-gradient(circle at 50% 74%, rgba(251, 191, 36, 0.18), transparent 26%);
+      box-shadow:
+        inset 0 -34px 54px rgba(251, 191, 36, 0.1),
+        inset 0 14px 28px rgba(255, 255, 255, 0.35);
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      place-items: end center;
+      padding-bottom: 58px;
+      isolation: isolate;
+    }
+
+    .chamber-shell::before {
+      content: "";
+      position: absolute;
+      inset: 18px;
+      border-radius: 30px;
+      border: 1px dashed rgba(154, 52, 18, 0.18);
+    }
+
+    .heat-glow {
+      position: absolute;
+      inset: auto 0 0;
+      height: 46%;
+      background:
+        radial-gradient(circle at 50% 100%, rgba(220, 38, 38, 0.26), transparent 34%),
+        radial-gradient(circle at 50% 100%, rgba(245, 158, 11, 0.36), transparent 58%);
+      opacity: 0.25;
+      transform: scaleY(0.85);
+      transform-origin: bottom center;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 0;
+    }
+
+    .kernel-wrap {
+      position: relative;
+      width: 180px;
+      height: 230px;
+      display: grid;
+      place-items: center;
+      z-index: 1;
+    }
+
+    .kernel {
+      width: 100px;
+      height: 130px;
+      border-radius: 54% 54% 48% 48%;
+      background:
+        radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.54), transparent 18%),
+        linear-gradient(180deg, #ffe0a8 0%, #f7b236 60%, #d97706 100%);
+      box-shadow:
+        0 18px 28px rgba(166, 95, 8, 0.16),
+        inset -16px -20px 28px rgba(139, 71, 10, 0.18);
+      position: relative;
+      transition: transform 0.12s ease, filter 0.12s ease;
+      transform-origin: center bottom;
+    }
+
+    .kernel::before {
+      content: "";
+      position: absolute;
+      inset: 14px 24px 18px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.32);
+    }
+
+    .kernel-popped {
+      width: 168px;
+      height: 148px;
+      border-radius: 52% 48% 44% 46%;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.7), transparent 24%),
+        linear-gradient(180deg, #fff7dc 0%, #f3d38a 100%);
+      box-shadow:
+        0 20px 32px rgba(122, 78, 18, 0.14),
+        inset -14px -18px 24px rgba(180, 134, 50, 0.14);
+      clip-path: polygon(8% 48%, 18% 28%, 34% 18%, 48% 0%, 62% 20%, 83% 14%, 92% 38%, 100% 54%, 84% 70%, 80% 90%, 54% 84%, 38% 100%, 20% 88%, 6% 72%);
+      opacity: 0;
+      transform: scale(0.82);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+      position: absolute;
+    }
+
+    .kernel-wrap.popped .kernel {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+
+    .kernel-wrap.popped .kernel-popped {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .steam {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+
+    .steam span {
+      position: absolute;
+      bottom: 64px;
+      width: 34px;
+      height: 80px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), transparent);
+      border-radius: 999px;
+      filter: blur(6px);
+      animation: drift 2.4s linear infinite;
+    }
+
+    .steam span:nth-child(1) {
+      left: 28%;
+    }
+
+    .steam span:nth-child(2) {
+      left: 46%;
+      animation-delay: 0.3s;
+    }
+
+    .steam span:nth-child(3) {
+      left: 61%;
+      animation-delay: 0.7s;
+    }
+
+    @keyframes drift {
+      from {
+        transform: translateY(0) scale(0.9);
+        opacity: 0;
+      }
+      25%,
+      70% {
+        opacity: 1;
+      }
+      to {
+        transform: translateY(-90px) scale(1.15);
+        opacity: 0;
+      }
+    }
+
+    .burner {
+      position: absolute;
+      bottom: 24px;
+      width: 170px;
+      height: 56px;
+      border-radius: 999px 999px 24px 24px;
+      background:
+        radial-gradient(circle at 50% 100%, rgba(220, 38, 38, 0.35), transparent 46%),
+        linear-gradient(180deg, rgba(64, 64, 64, 0.9), rgba(20, 20, 20, 0.94));
+      box-shadow: inset 0 4px 12px rgba(255, 255, 255, 0.1);
+    }
+
+    .burner::before,
+    .burner::after {
+      content: "";
+      position: absolute;
+      inset: auto 20px 12px;
+      height: 16px;
+      border-radius: 999px;
+      background:
+        radial-gradient(circle at 25% 50%, rgba(251, 191, 36, 0.95), transparent 18%),
+        radial-gradient(circle at 50% 50%, rgba(251, 146, 60, 0.9), transparent 18%),
+        radial-gradient(circle at 75% 50%, rgba(251, 191, 36, 0.95), transparent 18%);
+      opacity: 0.7;
+    }
+
+    .readout-panel {
+      display: grid;
+      gap: 14px;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card,
+    .controls-card,
+    .status-card,
+    .social-card,
+    .leaderboard-card,
+    .activity-card {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.74);
+      padding: 16px;
+    }
+
+    .stat-card strong,
+    .card-title {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+    }
+
+    .controls {
+      display: grid;
+      gap: 12px;
+    }
+
+    .controls button {
+      border: 0;
+      border-radius: 18px;
+      padding: 15px 18px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.16s ease, filter 0.16s ease, opacity 0.16s ease;
+    }
+
+    .controls button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.03);
+    }
+
+    .controls button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    #start-trial {
+      background: linear-gradient(135deg, #315645, #3f6b56);
+      color: #fff;
+    }
+
+    #heat-button {
+      background: linear-gradient(135deg, #9a3412, #c2410c);
+      color: #fff;
+    }
+
+    #collect-button {
+      background: linear-gradient(135deg, #0f766e, #0f9d8e);
+      color: #fff;
+    }
+
+    #status-text,
+    .helper,
+    .presence-detail,
+    .leaderboard-detail,
+    .activity-time {
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .social-card.hidden,
+    .leaderboard-card.hidden,
+    .activity-card.hidden {
+      display: none;
+    }
+
+    .presence-list,
+    .leaderboard-list,
+    .activity-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .presence-card,
+    .leaderboard-row,
+    .activity-row {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.88);
+      padding: 12px 14px;
+    }
+
+    .presence-card {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .presence-card.you {
+      border-color: rgba(49, 86, 69, 0.26);
+      background: rgba(49, 86, 69, 0.08);
+    }
+
+    .presence-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 1rem;
+    }
+
+    .presence-name,
+    .leaderboard-name {
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .presence-score,
+    .leaderboard-score {
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .leaderboard-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .activity-row {
+      display: grid;
+      gap: 2px;
+    }
+
+    .activity-main {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .completion-banner {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      border: 1px solid rgba(49, 86, 69, 0.18);
+      background: var(--olive-soft);
+      color: #244234;
+      display: none;
+    }
+
+    .completion-banner.show {
+      display: block;
+    }
+
+    .top-leaderboard .leaderboard-list {
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+
+    .top-leaderboard .leaderboard-row {
+      min-height: 78px;
+    }
+
+    @media (max-width: 1120px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .side-panel {
+        position: static;
+      }
+    }
+
+    @media (max-width: 760px) {
+      body {
+        padding: 12px;
+      }
+
+      .hero {
+        grid-template-columns: 1fr;
+      }
+
+      .chamber-card {
+        min-height: 420px;
+      }
+
+      .chamber-shell {
+        width: min(100%, 320px);
+      }
+
+      .top-leaderboard .leaderboard-list {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <section class="panel game-panel">
+      <div class="topbar">
+        <div class="pill" id="stage-pill">Stage</div>
+        <div class="pill" id="condition-pill">Condition</div>
+        <div class="pill" id="presence-pill">Presence</div>
+      </div>
+
+      <section class="leaderboard-card top-leaderboard" id="top-leaderboard-card">
+        <div class="card-title">Live Leaderboard</div>
+        <div class="leaderboard-list" id="leaderboard-list"></div>
+      </section>
+
+      <div class="hero">
+        <section class="chamber-card">
+          <div class="chamber-shell" id="chamber-shell">
+            <div class="heat-glow" id="heat-glow"></div>
+            <div class="steam" id="steam">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <div class="kernel-wrap" id="kernel-wrap">
+              <div class="kernel" id="kernel"></div>
+              <div class="kernel-popped"></div>
+            </div>
+            <div class="burner"></div>
+          </div>
+        </section>
+
+        <section class="readout-panel">
+          <div class="stat-grid">
+            <article class="stat-card">
+              <strong>Current Trial</strong>
+              <div class="stat-value" id="trial-value">1 / 8</div>
+            </article>
+            <article class="stat-card">
+              <strong>Current Heat</strong>
+              <div class="stat-value" id="heat-value">0</div>
+            </article>
+            <article class="stat-card">
+              <strong>Current Points</strong>
+              <div class="stat-value" id="points-value">0</div>
+            </article>
+            <article class="stat-card">
+              <strong>Total Score</strong>
+              <div class="stat-value" id="total-score-value">0</div>
+            </article>
+          </div>
+
+          <article class="controls-card">
+            <div class="card-title">Controls</div>
+            <div class="controls">
+              <button id="start-trial">Start Trial</button>
+              <button id="heat-button" disabled>Add Heat</button>
+              <button id="collect-button" disabled>Collect Points</button>
+            </div>
+          </article>
+
+          <article class="status-card">
+            <div class="card-title">Task Status</div>
+            <div id="status-text">
+              The chamber is idle. Start the next trial when you are ready.
+            </div>
+          </article>
+        </section>
+      </div>
+
+      <div class="completion-banner" id="completion-banner"></div>
+    </section>
+
+    <aside class="panel side-panel">
+      <section class="social-card" id="social-card">
+        <div class="card-title">Social Presence</div>
+        <p class="helper" id="presence-message"></p>
+        <div class="presence-list" id="presence-list"></div>
+      </section>
+
+      <section class="leaderboard-card" id="leaderboard-card">
+        <div class="card-title">Round Context</div>
+        <p class="helper">
+          Scores shown above compare each participant's individual performance in this round.
+        </p>
+      </section>
+
+      <section class="activity-card" id="activity-card">
+        <div class="card-title">Live Activity</div>
+        <div class="activity-list" id="activity-list"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyWaJm3khBU4Frmds0_zyaELTG6W1yce-F58GkqG5z1epG15YqB92X2goJPrnjx-hJR/exec";
+
+    const stage = JSON.parse(localStorage.getItem("bartActiveStage") || "null");
+    const participant = JSON.parse(localStorage.getItem("bartParticipant") || "null");
+    const questionnaire = JSON.parse(localStorage.getItem("bartQuestionnaire") || "null");
+    const stageTrials = JSON.parse(localStorage.getItem("bartActiveRoundTrials") || "[]");
+    const allTrials = JSON.parse(localStorage.getItem("bartTrials") || "[]");
+    const roundSummaries = JSON.parse(localStorage.getItem("bartRoundSummaries") || "[]");
+
+    if (!stage || !participant || !questionnaire) {
+      window.location.href = "./index.html";
+    }
+
+    if (!stage || !participant || !questionnaire) {
+      document.body.innerHTML = `
+        <main class="layout" style="grid-template-columns: 1fr;">
+          <section class="panel game-panel">
+            <div class="topbar">
+              <div class="pill">Heat Chamber Task</div>
+            </div>
+            <h1 style="margin-top: 0;">Experiment state missing</h1>
+            <p>Please return to the entry page and start again.</p>
+          </section>
+        </main>
+      `;
+      throw new Error("Missing active experiment state.");
+    }
+
+    const stagePill = document.getElementById("stage-pill");
+    const conditionPill = document.getElementById("condition-pill");
+    const presencePill = document.getElementById("presence-pill");
+    const trialValue = document.getElementById("trial-value");
+    const heatValue = document.getElementById("heat-value");
+    const pointsValue = document.getElementById("points-value");
+    const totalScoreValue = document.getElementById("total-score-value");
+    const statusText = document.getElementById("status-text");
+    const startTrialButton = document.getElementById("start-trial");
+    const heatButton = document.getElementById("heat-button");
+    const collectButton = document.getElementById("collect-button");
+    const chamberShell = document.getElementById("chamber-shell");
+    const heatGlow = document.getElementById("heat-glow");
+    const steam = document.getElementById("steam");
+    const kernelWrap = document.getElementById("kernel-wrap");
+    const kernel = document.getElementById("kernel");
+    const socialCard = document.getElementById("social-card");
+    const topLeaderboardCard = document.getElementById("top-leaderboard-card");
+    const leaderboardCard = document.getElementById("leaderboard-card");
+    const activityCard = document.getElementById("activity-card");
+    const presenceMessage = document.getElementById("presence-message");
+    const presenceList = document.getElementById("presence-list");
+    const leaderboardList = document.getElementById("leaderboard-list");
+    const activityList = document.getElementById("activity-list");
+    const completionBanner = document.getElementById("completion-banner");
+
+    const isPractice = stage.type === "practice";
+    const isGroup = stage.type === "round" && stage.targetSize > 1;
+    const totalTrials = stage.trialsPerRound || (isPractice ? 4 : 8);
+    const pointsPerHeat = 5;
+
+    stagePill.textContent = isPractice ? "Practice Block" : `Round ${stage.roundNumber}`;
+    conditionPill.textContent = stage.conditionLabel || stage.condition;
+    presencePill.textContent = isPractice
+      ? "No Social Context"
+      : stage.targetSize === 1
+        ? "Individual Condition"
+        : `${stage.targetSize} Total Participants`;
+
+    if (!isGroup) {
+      socialCard.classList.add("hidden");
+      topLeaderboardCard.classList.add("hidden");
+      leaderboardCard.classList.add("hidden");
+      activityCard.classList.add("hidden");
+    } else {
+      presenceMessage.textContent = `You are currently playing with ${stage.targetSize - 1} other participants. Each person has a separate score, and the leaderboard compares individual performance during this round.`;
+    }
+
+    let totalScore = stageTrials.reduce((sum, trial) => sum + (trial.points || 0), 0);
+    let currentTrialNumber = stageTrials.length + 1;
+    let currentHeat = 0;
+    let currentPoints = 0;
+    let currentThreshold = 0;
+    let trialActive = false;
+    let stageComplete = false;
+    let simulationTimer = null;
+    let simulatedPlayers = Array.isArray(stage.simulatedPlayers) ? [...stage.simulatedPlayers] : [];
+
+    function seeded(seedText) {
+      let seed = 0;
+      for (let index = 0; index < seedText.length; index += 1) {
+        seed = (seed * 31 + seedText.charCodeAt(index)) >>> 0;
+      }
+      return () => {
+        seed = (1664525 * seed + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+    }
+
+    function formatPoints(value) {
+      return Number(value || 0).toFixed(0);
+    }
+
+    function thresholdForHuman(trialNumber) {
+      const bag = [3, 4, 5, 6, 6, 7, 8, 8, 9, 10, 11, 12, 13, 14];
+      const random = seeded(`${stage.sessionId}:${participant.participantId}:${trialNumber}`);
+      return bag[Math.floor(random() * bag.length)];
+    }
+
+    function thresholdForBot(botId, trialNumber) {
+      const bag = [3, 4, 5, 6, 7, 8, 8, 9, 9, 10, 11, 12];
+      const random = seeded(`${stage.sessionId}:${botId}:${trialNumber}:bot-threshold`);
+      return bag[Math.floor(random() * bag.length)];
+    }
+
+    function setStatus(message) {
+      statusText.textContent = message;
+    }
+
+    function renderReadout() {
+      trialValue.textContent = `${Math.min(currentTrialNumber, totalTrials)} / ${totalTrials}`;
+      heatValue.textContent = String(currentHeat);
+      pointsValue.textContent = formatPoints(currentPoints);
+      totalScoreValue.textContent = formatPoints(totalScore);
+    }
+
+    function renderVisuals() {
+      const ratio = currentThreshold ? Math.min(currentHeat / currentThreshold, 1.1) : 0;
+      const scale = 1 + ratio * 0.65;
+      const tilt = currentHeat >= Math.max(1, currentThreshold - 2) ? ((currentHeat % 2 === 0) ? 4 : -4) : 0;
+      const heatOpacity = Math.min(0.2 + ratio * 0.85, 1);
+      const heatStretch = 0.88 + ratio * 0.42;
+      const saturation = 1 + ratio * 0.55;
+
+      kernel.style.transform = `scale(${scale}) rotate(${tilt}deg)`;
+      kernel.style.filter = `saturate(${saturation}) drop-shadow(0 0 ${10 + ratio * 26}px rgba(217, 119, 6, 0.24))`;
+      heatGlow.style.opacity = String(heatOpacity);
+      heatGlow.style.transform = `scaleY(${heatStretch})`;
+      steam.style.opacity = ratio > 0.35 ? String(Math.min(0.2 + ratio, 1)) : "0";
+      chamberShell.style.boxShadow = `inset 0 -34px 54px rgba(251, 191, 36, ${0.08 + ratio * 0.22}), 0 0 0 rgba(0,0,0,0)`;
+    }
+
+    function resetVisualState() {
+      kernelWrap.classList.remove("popped");
+      currentHeat = 0;
+      currentPoints = 0;
+      currentThreshold = 0;
+      renderReadout();
+      renderVisuals();
+    }
+
+    async function sendBatchToAppsScript(records) {
+      if (!/^https:\/\//.test(APPS_SCRIPT_URL)) {
+        return;
+      }
+
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify({ records })
+        });
+      } catch (error) {
+        console.warn("Apps Script batch logging failed. The experiment will continue.", error);
+      }
+    }
+
+    function saveTrials() {
+      localStorage.setItem("bartActiveRoundTrials", JSON.stringify(stageTrials));
+      localStorage.setItem("bartTrials", JSON.stringify(allTrials));
+      localStorage.setItem("bartRoundSummaries", JSON.stringify(roundSummaries));
+    }
+
+    function combinedPresenceEntries() {
+      const me = {
+        id: participant.participantId,
+        displayName: participant.displayName,
+        score: totalScore,
+        currentTrial: Math.min(currentTrialNumber, totalTrials),
+        status: trialActive ? "Heating up" : stageComplete ? "Finished" : "Waiting",
+        lastEvent: trialActive ? "is heating up" : stageComplete ? "finished the round" : "is ready"
+      };
+
+      return [me, ...simulatedPlayers];
+    }
+
+    function sortedEntries() {
+      return combinedPresenceEntries().sort((a, b) => {
+        if ((b.score || 0) !== (a.score || 0)) {
+          return (b.score || 0) - (a.score || 0);
+        }
+        return String(a.displayName).localeCompare(String(b.displayName));
+      });
+    }
+
+    function renderPresence() {
+      if (!isGroup) {
+        return;
+      }
+
+      presenceList.innerHTML = "";
+      sortedEntries().forEach((entry) => {
+        const row = document.createElement("article");
+        const isMe = entry.id === participant.participantId;
+        row.className = `presence-card${isMe ? " you" : ""}`;
+        row.innerHTML = `
+          <div class="presence-avatar">${isMe ? "👤" : "👥"}</div>
+          <div>
+            <div class="presence-name">${isMe ? "You" : entry.displayName}</div>
+            <div class="presence-detail">Trial ${Math.min(entry.currentTrial || 1, totalTrials)} of ${totalTrials} · ${entry.status || "Waiting"}</div>
+          </div>
+          <div class="presence-score">${formatPoints(entry.score)}</div>
+        `;
+        presenceList.appendChild(row);
+      });
+    }
+
+    function renderLeaderboard() {
+      if (!isGroup) {
+        return;
+      }
+
+      leaderboardList.innerHTML = "";
+      sortedEntries().forEach((entry, index) => {
+        const isMe = entry.id === participant.participantId;
+        const row = document.createElement("article");
+        row.className = "leaderboard-row";
+        row.innerHTML = `
+          <div>
+            <div class="leaderboard-name">${index + 1}. ${isMe ? "👤 You" : `👥 ${entry.displayName}`}</div>
+            <div class="leaderboard-detail">${entry.lastEvent || entry.status || "Active"}</div>
+          </div>
+          <div class="leaderboard-score">${formatPoints(entry.score)}</div>
+        `;
+        leaderboardList.appendChild(row);
+      });
+    }
+
+    function renderActivityFeed() {
+      if (!isGroup) {
+        return;
+      }
+
+      const entries = [...simulatedPlayers]
+        .sort((a, b) => (b.lastEventAt || 0) - (a.lastEventAt || 0))
+        .slice(0, 6);
+
+      activityList.innerHTML = "";
+      entries.forEach((entry) => {
+        const row = document.createElement("article");
+        const timeLabel = new Date(entry.lastEventAt || Date.now()).toLocaleTimeString([], {
+          hour: "numeric",
+          minute: "2-digit"
+        });
+        row.className = "activity-row";
+        row.innerHTML = `
+          <div class="activity-main">${entry.displayName} ${entry.lastEvent || "is active"}</div>
+          <div class="activity-time">${timeLabel}</div>
+        `;
+        activityList.appendChild(row);
+      });
+    }
+
+    function renderSocialPanels() {
+      renderPresence();
+      renderLeaderboard();
+      renderActivityFeed();
+    }
+
+    function simulateOthersTick() {
+      if (!isGroup || stageComplete) {
+        return;
+      }
+
+      simulatedPlayers = simulatedPlayers.map((player) => {
+        if ((player.currentTrial || 1) > totalTrials) {
+          return {
+            ...player,
+            status: "Finished",
+            lastEvent: "finished the round",
+            lastEventAt: player.lastEventAt || Date.now()
+          };
+        }
+
+        const trialNumber = player.currentTrial || 1;
+        const threshold = player.threshold || thresholdForBot(player.id, trialNumber);
+        const random = seeded(`${stage.sessionId}:${player.id}:${trialNumber}:${Date.now()}`)();
+        let next = { ...player, threshold };
+
+        if ((next.currentHeat || 0) === 0 && random < 0.58) {
+          next.currentHeat = 1;
+          next.currentPoints = pointsPerHeat;
+          next.status = "Heating up";
+          next.lastEvent = "is heating up";
+          next.lastEventAt = Date.now();
+          return next;
+        }
+
+        if ((next.currentHeat || 0) >= threshold - 1 && random < 0.45) {
+          next.currentHeat = 0;
+          next.currentPoints = 0;
+          next.currentTrial = trialNumber + 1;
+          next.threshold = null;
+          next.status = next.currentTrial > totalTrials ? "Finished" : "Resetting";
+          next.lastEvent = next.currentTrial > totalTrials ? "finished the round" : "popped";
+          next.lastEventAt = Date.now();
+          return next;
+        }
+
+        if (random < 0.62) {
+          next.currentHeat = (next.currentHeat || 0) + 1;
+          next.currentPoints = (next.currentPoints || 0) + pointsPerHeat;
+          next.status = "Heating up";
+          next.lastEvent = "is heating up";
+          next.lastEventAt = Date.now();
+          return next;
+        }
+
+        next.score = (next.score || 0) + (next.currentPoints || 0);
+        next.currentHeat = 0;
+        next.currentPoints = 0;
+        next.currentTrial = trialNumber + 1;
+        next.threshold = null;
+        next.status = next.currentTrial > totalTrials ? "Finished" : "Collected";
+        next.lastEvent = next.currentTrial > totalTrials ? "finished the round" : "cashed out";
+        next.lastEventAt = Date.now();
+        return next;
+      });
+
+      renderSocialPanels();
+    }
+
+    function startSocialSimulation() {
+      if (!isGroup || simulationTimer) {
+        return;
+      }
+
+      renderSocialPanels();
+      simulationTimer = window.setInterval(simulateOthersTick, 1700);
+    }
+
+    function startTrial() {
+      if (stageComplete || currentTrialNumber > totalTrials) {
+        return;
+      }
+
+      currentHeat = 0;
+      currentPoints = 0;
+      currentThreshold = thresholdForHuman(currentTrialNumber);
+      trialActive = true;
+      kernelWrap.classList.remove("popped");
+      renderReadout();
+      renderVisuals();
+      renderSocialPanels();
+
+      startTrialButton.disabled = true;
+      heatButton.disabled = false;
+      collectButton.disabled = true;
+
+      setStatus(isPractice
+        ? "Practice trial started. Add heat to build points, then collect before the kernel pops."
+        : "Trial started. Every heat click raises both the reward and the hidden risk.");
+    }
+
+    function completeTrial({ popped }) {
+      const pointsEarned = popped ? 0 : currentPoints;
+      const trialRecord = {
+        round: stage.roundNumber,
+        stageType: stage.type,
+        condition: stage.condition,
+        conditionLabel: stage.conditionLabel,
+        trial: currentTrialNumber,
+        pumps: currentHeat,
+        popped,
+        points: pointsEarned,
+        isPractice,
+        participantId: participant.participantId,
+        displayName: participant.displayName,
+        questionnaireTotal: questionnaire.totalScore,
+        questionnaireAverage: questionnaire.averageScore,
+        sessionId: stage.sessionId,
+        participantType: "human",
+        recordedAt: Date.now()
+      };
+
+      stageTrials.push(trialRecord);
+      allTrials.push(trialRecord);
+      saveTrials();
+
+      trialActive = false;
+      currentTrialNumber += 1;
+
+      if (currentTrialNumber > totalTrials) {
+        finishStage();
+      } else {
+        startTrialButton.disabled = false;
+        heatButton.disabled = true;
+        collectButton.disabled = true;
+      }
+
+      renderSocialPanels();
+    }
+
+    function popKernel() {
+      trialActive = false;
+      currentPoints = 0;
+      kernelWrap.classList.add("popped");
+      renderReadout();
+      renderVisuals();
+      heatButton.disabled = true;
+      collectButton.disabled = true;
+      startTrialButton.disabled = true;
+      setStatus("The kernel popped. The points from this trial are lost.");
+
+      window.setTimeout(() => {
+        resetVisualState();
+        completeTrial({ popped: true });
+      }, 950);
+    }
+
+    function collectPoints() {
+      if (!trialActive) {
+        return;
+      }
+
+      totalScore += currentPoints;
+      trialActive = false;
+      setStatus(`You collected ${formatPoints(currentPoints)} points before the kernel popped.`);
+      renderReadout();
+
+      completeTrial({ popped: false });
+      resetVisualState();
+    }
+
+    function addHeat() {
+      if (!trialActive || stageComplete) {
+        return;
+      }
+
+      currentHeat += 1;
+      currentPoints += pointsPerHeat;
+      renderReadout();
+      renderVisuals();
+      renderSocialPanels();
+      collectButton.disabled = false;
+
+      const dangerDistance = Math.max(1, currentThreshold - currentHeat);
+      if (dangerDistance <= 1) {
+        setStatus("The chamber looks unstable. One more click could trigger a pop.");
+      } else if (dangerDistance <= 3) {
+        setStatus("Heat is building quickly. You can cash out now or keep pressing your luck.");
+      } else {
+        setStatus("Heat increased. The points are rising, but so is the hidden risk.");
+      }
+
+      if (currentHeat >= currentThreshold) {
+        popKernel();
+      }
+    }
+
+    function computeStageSummary() {
+      const realTrials = stageTrials.filter((trial) => !trial.isPractice);
+      const relevant = isPractice ? stageTrials : realTrials;
+      const nonPopped = relevant.filter((trial) => !trial.popped);
+      const adjustedPumps = nonPopped.length
+        ? nonPopped.reduce((sum, trial) => sum + trial.pumps, 0) / nonPopped.length
+        : 0;
+      const popRate = relevant.length
+        ? relevant.filter((trial) => trial.popped).length / relevant.length
+        : 0;
+      const averageCashOut = nonPopped.length
+        ? nonPopped.reduce((sum, trial) => sum + trial.points, 0) / nonPopped.length
+        : 0;
+      const totalConditionScore = relevant.reduce((sum, trial) => sum + trial.points, 0);
+
+      return {
+        sessionId: stage.sessionId,
+        round: stage.roundNumber,
+        condition: stage.condition,
+        conditionLabel: stage.conditionLabel,
+        isPractice,
+        adjustedPumps,
+        popRate,
+        averageCashOut,
+        totalScore: totalConditionScore,
+        trialCount: relevant.length,
+        participantId: participant.participantId,
+        displayName: participant.displayName,
+        participantType: "human"
+      };
+    }
+
+    function finishStage() {
+      if (stageComplete) {
+        return;
+      }
+
+      stageComplete = true;
+      trialActive = false;
+      startTrialButton.disabled = true;
+      heatButton.disabled = true;
+      collectButton.disabled = true;
+
+      const summary = computeStageSummary();
+      roundSummaries.push(summary);
+      saveTrials();
+
+      const batchRecords = [
+        ...stageTrials.map((trial) => ({
+          recordType: "trial",
+          ...trial
+        })),
+        {
+          recordType: "round_summary",
+          ...summary,
+          popRatePercent: Number((summary.popRate * 100).toFixed(2))
+        }
+      ];
+
+      void sendBatchToAppsScript(batchRecords);
+
+      const message = isPractice
+        ? "Practice complete. This block is not included in the final comparison."
+        : `${stage.conditionLabel} complete. Adjusted pumps: ${summary.adjustedPumps.toFixed(2)} · Pop rate: ${(summary.popRate * 100).toFixed(1)}%.`;
+
+      setStatus(message);
+      completionBanner.textContent = isPractice
+        ? "Practice is complete. You will now move into the real experiment."
+        : "This round is complete. Your round data has been packaged for batch saving.";
+      completionBanner.classList.add("show");
+
+      if (simulationTimer) {
+        window.clearInterval(simulationTimer);
+      }
+
+      window.setTimeout(() => {
+        localStorage.setItem("bartActiveRoundTrials", "[]");
+
+        if (isPractice) {
+          localStorage.setItem("bartPracticeComplete", "true");
+          localStorage.setItem("bartRoundIndex", "0");
+          window.location.href = "./start.html";
+          return;
+        }
+
+        localStorage.setItem("bartRoundIndex", String(Number(stage.roundNumber)));
+
+        if (stage.roundNumber >= 3) {
+          window.location.href = "./results.html";
+        } else {
+          window.location.href = "./start.html";
+        }
+      }, 1800);
+    }
+
+    function initialize() {
+      renderReadout();
+      renderVisuals();
+
+      if (isPractice) {
+        setStatus("Practice only. These trials do not count toward your final comparison.");
+      } else if (stage.targetSize === 1) {
+        setStatus("Individual round ready. No social context is shown in this condition.");
+      } else {
+        setStatus("Group round ready. The participant panel and leaderboard update during the round.");
+        startSocialSimulation();
+      }
+
+      renderSocialPanels();
+    }
+
+    startTrialButton.addEventListener("click", startTrial);
+    heatButton.addEventListener("click", addHeat);
+    collectButton.addEventListener("click", collectPoints);
+
+    try {
+      initialize();
+    } catch (error) {
+      console.error(error);
+      document.body.innerHTML = `
+        <main class="layout" style="grid-template-columns: 1fr;">
+          <section class="panel game-panel">
+            <div class="topbar">
+              <div class="pill">Heat Chamber Task</div>
+            </div>
+            <h1 style="margin-top: 0;">Task setup issue</h1>
+            <p>The task could not be initialized. Please return to the entry page and try again.</p>
+          </section>
+        </main>
+      `;
+    }
+  </script>
+</body>
+</html>
